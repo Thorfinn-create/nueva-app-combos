@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>BDO Combo Builder</title>
+<style>
+:root {
+  --bg:#0a0a0c; --panel:#141418; --plight:#1e1e24;
+  --accent:#ff4a4a; --text:#e1e1e6; --muted:#8d8d99;
+  --border:#29292e; --sa:#4ade80; --fg:#60a5fa;
+  --ifr:#f472b6; --cc:#fbbf24; --addon:#c084fc;
+  --xbox-a:#4caf50; --xbox-b:#f44336; --xbox-x:#2196f3; --xbox-y:#ffc107;
+}
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+body { font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; }
+
+/* ── HEADER ── */
+header {
+  background:linear-gradient(135deg,#1a1a2e,#16213e);
+  padding:10px 14px; border-bottom:2px solid var(--accent);
+  position:sticky; top:0; z-index:100;
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;
+}
+header h1 { font-size:1rem; color:#fff; display:flex; align-items:center; gap:6px; }
+.controls { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+select {
+  background:var(--panel); color:var(--text); border:1px solid var(--border);
+  border-radius:6px; padding:5px 10px; font-size:.82rem; cursor:pointer;
+}
+.spec { display:flex; background:var(--panel); border-radius:6px; overflow:hidden; border:1px solid var(--border); }
+.spec button {
+  background:transparent; color:var(--muted); border:none; padding:5px 12px;
+  font-size:.8rem; cursor:pointer; transition:all .2s;
+}
+.spec button.active { background:var(--accent); color:#fff; font-weight:600; }
+
+/* ── LAYOUT ── */
+.layout { display:grid; grid-template-columns:280px 1fr; min-height:calc(100vh - 52px); }
+@media(max-width:700px){ .layout { grid-template-columns:1fr; } }
+
+/* ── SKILL PANEL (izquierda) ── */
+.skill-panel { border-right:1px solid var(--border); display:flex; flex-direction:column; height:calc(100vh - 52px); position:sticky; top:52px; }
+@media(max-width:700px){ .skill-panel { height:auto; position:static; max-height:45vh; } }
+
+.panel-header { padding:10px; border-bottom:1px solid var(--border); display:flex; flex-direction:column; gap:8px; }
+.search-wrap { position:relative; }
+.search-wrap input {
+  width:100%; background:var(--plight); border:1px solid var(--border);
+  color:var(--text); border-radius:6px; padding:7px 10px 7px 30px; font-size:.82rem;
+}
+.search-icon { position:absolute; left:9px; top:50%; transform:translateY(-50%); font-size:.85rem; opacity:.5; }
+.filters { display:flex; gap:5px; flex-wrap:wrap; }
+.tag {
+  background:var(--plight); border:1px solid var(--border); color:var(--muted);
+  border-radius:20px; padding:3px 10px; font-size:.72rem; cursor:pointer; transition:all .15s;
+}
+.tag.active { color:#fff; border-color:currentColor; }
+.tag.t-all.active { background:#333; color:#fff; border-color:#666; }
+.tag.t-sa.active { background:#14532d; color:var(--sa); border-color:var(--sa); }
+.tag.t-fg.active { background:#1e3a5f; color:var(--fg); border-color:var(--fg); }
+.tag.t-ifr.active { background:#4a1942; color:var(--ifr); border-color:var(--ifr); }
+.tag.t-cc.active { background:#451a03; color:var(--cc); border-color:var(--cc); }
+.tag.t-buff.active { background:#2e1065; color:var(--addon); border-color:var(--addon); }
+
+.skill-count { font-size:.72rem; color:var(--muted); padding:4px 10px; border-bottom:1px solid var(--border); }
+.skill-count span { color:var(--accent); font-weight:700; }
+
+.skill-list { overflow-y:auto; flex:1; padding:8px; display:flex; flex-direction:column; gap:5px; }
+
+/* ── SKILL CARD ── */
+.scard {
+  background:var(--plight); border:1px solid var(--border); border-radius:8px;
+  padding:8px 10px; display:flex; align-items:center; gap:8px;
+  cursor:pointer; transition:all .15s; user-select:none;
+}
+.scard:hover, .scard:active { border-color:var(--accent); background:#25252d; transform:translateX(2px); }
+.scard .icon { font-size:1.3rem; min-width:32px; width:32px; height:32px; text-align:center; display:flex; align-items:center; justify-content:center; }
+.skill-img { width:30px; height:30px; border-radius:7px; object-fit:cover; box-shadow:0 0 0 1px rgba(255,255,255,.18); }
+.timeline-icon .skill-img { width:18px; height:18px; vertical-align:middle; margin-right:3px; }
+.scard .info { flex:1; min-width:0; }
+.scard .sname { font-size:.82rem; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.scard .smeta { display:flex; gap:4px; flex-wrap:wrap; margin-top:3px; }
+.badge { font-size:.63rem; padding:1px 6px; border-radius:10px; font-weight:700; }
+.b-sa  { background:#14532d; color:var(--sa); }
+.b-fg  { background:#1e3a5f; color:var(--fg); }
+.b-ifr { background:#4a1942; color:var(--ifr); }
+.b-cc  { background:#451a03; color:var(--cc); }
+.b-buff{ background:#2e1065; color:var(--addon); }
+.scard .xbox { font-size:.7rem; color:var(--muted); white-space:nowrap; text-align:right; line-height:1.4; }
+
+/* Xbox button colors inline */
+.btn-A { color:var(--xbox-a); font-weight:700; }
+.btn-B { color:var(--xbox-b); font-weight:700; }
+.btn-X { color:var(--xbox-x); font-weight:700; }
+.btn-Y { color:var(--xbox-y); font-weight:700; }
+
+/* ── COMBO PANEL (derecha) ── */
+.combo-panel { display:flex; flex-direction:column; padding:12px; gap:12px; overflow-y:auto; }
+
+.section-title {
+  font-size:.75rem; font-weight:700; text-transform:uppercase;
+  letter-spacing:.08em; color:var(--muted); margin-bottom:4px;
+}
+
+/* ── TIMELINE ── */
+.timeline-wrap { background:var(--panel); border-radius:10px; border:1px solid var(--border); padding:10px; }
+.timeline {
+  display:flex; align-items:center; flex-wrap:wrap; gap:4px; min-height:52px;
+}
+.tempty { color:var(--muted); font-size:.82rem; font-style:italic; }
+.titem {
+  background:var(--plight); border:1px solid var(--border); border-radius:8px;
+  padding:5px 8px; display:flex; flex-direction:column; align-items:flex-start;
+  font-size:.78rem; position:relative; max-width:140px;
+}
+.titem .tname { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:120px; }
+.titem .tadd {
+  font-size:.65rem; color:var(--addon); cursor:pointer; margin-top:2px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:120px;
+}
+.titem .tadd:hover { text-decoration:underline; }
+.titem .tdel {
+  position:absolute; top:-6px; right:-6px; background:var(--accent);
+  color:#fff; border:none; border-radius:50%; width:16px; height:16px;
+  font-size:.65rem; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  line-height:1;
+}
+.arrow { color:var(--muted); font-size:.9rem; }
+
+/* ── COMBO ACTIONS ── */
+.combo-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.btn {
+  background:var(--plight); color:var(--text); border:1px solid var(--border);
+  border-radius:7px; padding:7px 14px; font-size:.8rem; cursor:pointer;
+  transition:all .15s; font-family:inherit;
+}
+.btn:hover { border-color:var(--accent); color:var(--accent); }
+.btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+.btn.primary:hover { background:#ff3030; }
+.btn.danger { border-color:#7f1d1d; color:#f87171; }
+.btn.danger:hover { background:#7f1d1d; color:#fff; }
+.btn.save { border-color:#1d4ed8; color:#60a5fa; }
+.btn.save:hover { background:#1d4ed8; color:#fff; }
+
+/* ── ANÁLISIS ── */
+.analysis { background:var(--panel); border-radius:10px; border:1px solid var(--border); padding:12px; display:none; }
+.ablock { margin-bottom:10px; }
+.ablock h4 { font-size:.78rem; color:var(--muted); margin-bottom:6px; text-transform:uppercase; letter-spacing:.05em; }
+.alist { list-style:none; display:flex; flex-direction:column; gap:3px; }
+.alist li { font-size:.8rem; padding:4px 8px; background:var(--plight); border-radius:5px; }
+.prot-line { display:flex; gap:4px; flex-wrap:wrap; align-items:center; }
+.pblock { font-size:.7rem; padding:3px 8px; border-radius:5px; font-weight:700; }
+.p-sa  { background:#14532d; color:var(--sa); }
+.p-fg  { background:#1e3a5f; color:var(--fg); }
+.p-ifr { background:#4a1942; color:var(--ifr); }
+.p-none{ background:#1c1c24; color:var(--muted); }
+.warn  { background:#3b0a0a; color:#f87171; border-radius:6px; padding:6px 10px; font-size:.8rem; margin-top:6px; }
+.ok    { background:#052e16; color:var(--sa); border-radius:6px; padding:6px 10px; font-size:.8rem; margin-top:6px; }
+
+/* ── SAVED COMBOS ── */
+.saved-section { background:var(--panel); border-radius:10px; border:1px solid var(--border); padding:12px; display:none; }
+.saved-list { display:flex; flex-direction:column; gap:6px; margin-top:8px; }
+.saved-item {
+  background:var(--plight); border:1px solid var(--border); border-radius:7px;
+  padding:7px 10px; display:flex; align-items:center; justify-content:space-between;
+}
+.saved-item span { font-size:.8rem; }
+.saved-item .sbtns { display:flex; gap:5px; }
+.saved-item button {
+  background:transparent; border:1px solid var(--border); color:var(--muted);
+  border-radius:5px; padding:3px 8px; font-size:.75rem; cursor:pointer;
+}
+.saved-item button:hover { border-color:var(--accent); color:var(--text); }
+
+/* ── IDEAS/TIPS PANEL ── */
+.tips-panel { background:var(--panel); border-radius:10px; border:1px solid var(--border); padding:12px; }
+.tip-item { font-size:.78rem; color:var(--muted); padding:5px 0; border-bottom:1px solid var(--border); display:flex; gap:8px; }
+.tip-item:last-child { border-bottom:none; }
+.tip-item .tip-icon { font-size:1rem; }
+
+
+/* ── EDITOR DE BOTONES XBOX ── */
+.xbox-row { display:flex; align-items:center; gap:6px; }
+.input-edit-btn {
+  background:#111827; color:#e5e7eb; border:1px solid var(--border);
+  border-radius:6px; padding:3px 6px; font-size:.68rem; cursor:pointer;
+}
+.input-edit-btn:hover { border-color:var(--accent); color:#fff; }
+.input-editor-body { padding:12px; display:flex; flex-direction:column; gap:10px; }
+.input-current {
+  width:100%; background:var(--plight); color:var(--text); border:1px solid var(--border);
+  border-radius:8px; padding:10px; font-size:.95rem; font-weight:700;
+}
+.button-chip-grid { display:flex; flex-wrap:wrap; gap:6px; }
+.button-chip {
+  background:var(--plight); color:var(--text); border:1px solid var(--border);
+  border-radius:8px; padding:7px 10px; font-size:.78rem; cursor:pointer; min-width:48px; text-align:center;
+}
+.button-chip:hover { border-color:var(--accent); transform:translateY(-1px); }
+.quick-combos { display:flex; flex-wrap:wrap; gap:6px; }
+.quick-combo { font-size:.74rem; padding:6px 9px; border-radius:999px; }
+.editor-note { color:var(--muted); font-size:.75rem; line-height:1.4; }
+
+/* ── ADDON MODAL ── */
+.modal-overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,.8); z-index:200;
+  display:flex; align-items:center; justify-content:center; padding:16px;
+  opacity:0; pointer-events:none; transition:opacity .2s;
+}
+.modal-overlay.active { opacity:1; pointer-events:all; }
+.modal {
+  background:var(--panel); border:1px solid var(--border); border-radius:12px;
+  width:100%; max-width:420px; max-height:80vh; display:flex; flex-direction:column;
+  transform:translateY(16px); transition:transform .2s;
+}
+.modal-overlay.active .modal { transform:translateY(0); }
+.modal-head { padding:12px 16px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+.modal-head h3 { font-size:.9rem; }
+.modal-head .skill-name { color:var(--addon); font-size:.8rem; margin-top:2px; }
+.modal-close { background:transparent; border:none; color:var(--muted); font-size:1.1rem; cursor:pointer; }
+.modal-hint { font-size:.72rem; color:var(--muted); padding:6px 16px; border-bottom:1px solid var(--border); }
+.addon-grid { overflow-y:auto; padding:10px; display:flex; flex-direction:column; gap:5px; flex:1; }
+.aopt {
+  background:var(--plight); border:1px solid var(--border); border-radius:7px;
+  padding:8px 12px; cursor:pointer; font-size:.8rem; transition:all .15s; user-select:none;
+}
+.aopt:hover { border-color:var(--addon); }
+.aopt.selected { background:#2e1065; border-color:var(--addon); color:#fff; }
+.modal-foot { padding:10px 16px; border-top:1px solid var(--border); display:flex; gap:8px; }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width:5px; height:5px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+.scard .smeta .badge{margin-right:2px}
+
+
+/* ── V0.5.3 TIMELINE PRO / ANALIZADOR PRO ── */
+.timeline { align-items:stretch; gap:10px; }
+.titem.pro {
+  max-width:none;
+  min-width:260px;
+  width:min(100%, 340px);
+  padding:12px;
+  gap:8px;
+  border-color:#343440;
+  box-shadow:0 10px 24px rgba(0,0,0,.18);
+}
+.titem.pro .tname { max-width:100%; font-size:.92rem; }
+.titem-head { display:flex; align-items:center; gap:8px; width:100%; }
+.titem-head .tname { flex:1; }
+.tdetail-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; width:100%; }
+.tdetail { background:#111116; border:1px solid var(--border); border-radius:7px; padding:6px 7px; font-size:.7rem; color:var(--muted); min-height:34px; }
+.tdetail b { display:block; color:var(--text); margin-top:2px; font-size:.72rem; }
+.taddons-full { width:100%; background:#180f25; border:1px solid rgba(192,132,252,.35); border-radius:8px; padding:7px; font-size:.72rem; color:var(--addon); }
+.taddons-full .empty { color:var(--muted); }
+.titem-actions { display:flex; gap:6px; flex-wrap:wrap; width:100%; }
+.tmini-btn { background:#111827; color:#e5e7eb; border:1px solid var(--border); border-radius:6px; padding:5px 8px; font-size:.7rem; cursor:pointer; }
+.tmini-btn:hover { border-color:var(--accent); color:#fff; }
+.analysis-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; }
+.analysis-card { background:var(--plight); border:1px solid var(--border); border-radius:10px; padding:10px; }
+.analysis-card h4 { color:var(--muted); text-transform:uppercase; letter-spacing:.05em; font-size:.72rem; margin-bottom:8px; }
+.stat-line { display:flex; justify-content:space-between; gap:10px; font-size:.78rem; padding:4px 0; border-bottom:1px solid rgba(255,255,255,.05); }
+.stat-line:last-child { border-bottom:0; }
+.meter { height:7px; background:#111116; border-radius:999px; overflow:hidden; margin-top:6px; border:1px solid var(--border); }
+.meter > span { display:block; height:100%; background:linear-gradient(90deg,var(--accent),#fbbf24); width:0%; }
+.tier-badge { display:inline-block; padding:5px 10px; border-radius:999px; background:#312e81; color:#c7d2fe; font-weight:800; }
+.combo-actions .btn.addon-pve { border-color:#16a34a; color:#86efac; }
+.combo-actions .btn.addon-pve:hover { background:#14532d; color:#fff; }
+.combo-actions .btn.addon-pvp { border-color:#dc2626; color:#fca5a5; }
+.combo-actions .btn.addon-pvp:hover { background:#7f1d1d; color:#fff; }
+
+
+/* ── EDITOR VISUAL DE ADDONS / v0.6 ── */
+.addon-mode-actions {
+  display:flex; flex-wrap:wrap; gap:8px; padding:10px 16px; border-bottom:1px solid var(--border);
+}
+.addon-search {
+  width:100%; background:var(--plight); border:1px solid var(--border);
+  border-radius:8px; color:var(--text); padding:8px 10px; font-size:.82rem;
+}
+.addon-category {
+  margin:8px 0 5px; color:var(--muted); font-size:.72rem; font-weight:800;
+  text-transform:uppercase; letter-spacing:.06em; display:flex; align-items:center; gap:6px;
+}
+.addon-category::after { content:""; flex:1; height:1px; background:var(--border); }
+.aopt .addon-title { font-weight:800; }
+.aopt .addon-sub { color:var(--muted); font-size:.7rem; margin-top:3px; line-height:1.25; }
+.aopt.recommended-pve { border-color:#22c55e55; }
+.aopt.recommended-pvp { border-color:#f9731655; }
+.addon-pill-row { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
+.addon-pill {
+  background:#2e1065; color:#e9d5ff; border:1px solid #7e22ce;
+  border-radius:999px; padding:3px 7px; font-size:.68rem;
+}
+.build-panel {
+  background:var(--panel); border:1px solid var(--border); border-radius:12px;
+  padding:14px; display:none;
+}
+.build-panel.active { display:block; }
+.build-grid {
+  display:grid; grid-template-columns:repeat(3,minmax(160px,1fr)); gap:10px;
+}
+@media(max-width:850px){ .build-grid { grid-template-columns:1fr; } }
+.build-card {
+  background:var(--plight); border:1px solid var(--border); border-radius:10px; padding:10px;
+}
+.build-card h4 { font-size:.82rem; margin-bottom:7px; color:#fff; }
+.build-card ul { list-style:none; display:flex; flex-direction:column; gap:5px; }
+.build-card li { font-size:.76rem; color:var(--muted); }
+.addon-summary-big {
+  margin-top:7px; padding:7px; border:1px dashed #7e22ce66; border-radius:8px;
+  background:#2e106522; color:#e9d5ff; font-size:.72rem;
+}
+
+
+/* ── SECUENCIA DE BOTONES DE COMBOS / v0.6.1 ── */
+.combo-button-sequence {
+  margin-top:8px; padding:8px; border-radius:10px;
+  background:#111827; border:1px solid var(--border);
+}
+.combo-button-sequence .seq-title {
+  color:var(--muted); font-size:.68rem; text-transform:uppercase;
+  letter-spacing:.06em; margin-bottom:6px; font-weight:800;
+}
+.seq-flow {
+  display:flex; flex-wrap:wrap; gap:5px; align-items:center;
+}
+.seq-chip {
+  background:var(--plight); border:1px solid #334155; border-radius:999px;
+  padding:4px 8px; font-size:.72rem; color:#e5e7eb;
+}
+.seq-arrow { color:var(--muted); font-size:.75rem; }
+.timeline-sequence {
+  margin-top:8px; padding:8px; background:#111827; border:1px solid var(--border);
+  border-radius:10px;
+}
+.timeline-sequence-title {
+  color:var(--muted); font-size:.7rem; font-weight:800;
+  text-transform:uppercase; letter-spacing:.06em; margin-bottom:6px;
+}
+.copy-seq-btn {
+  margin-top:7px; padding:4px 8px; font-size:.72rem;
+}
+
+
+/* ── ÁRBOL DE HABILIDADES INTERACTIVO / v0.8 ── */
+.skill-tree-panel {
+  background:var(--panel); border:1px solid var(--border); border-radius:12px;
+  padding:14px; display:none;
+}
+.skill-tree-panel.active { display:block; }
+.tree-toolbar {
+  display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px;
+}
+.tree-toolbar .tree-note {
+  color:var(--muted); font-size:.75rem; line-height:1.35;
+}
+.tree-layout {
+  display:grid; grid-template-columns:minmax(280px,1.25fr) minmax(260px,.75fr);
+  gap:12px; align-items:start;
+}
+@media(max-width:950px){ .tree-layout { grid-template-columns:1fr; } }
+.tree-board {
+  background:#0f1117; border:1px solid var(--border); border-radius:12px;
+  padding:12px; overflow-x:auto;
+}
+.tree-row {
+  display:flex; align-items:stretch; gap:8px; margin:8px 0;
+}
+.tree-node {
+  min-width:170px; max-width:190px; background:var(--plight);
+  border:1px solid var(--border); border-radius:12px; padding:9px;
+  cursor:pointer; transition:all .15s; position:relative;
+}
+.tree-node:hover { border-color:var(--accent); transform:translateY(-1px); }
+.tree-node.selected { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent), 0 0 22px rgba(255,74,74,.15); }
+.tree-node.cooldown-risk { border-color:#7f1d1d; background:#3b0a0a55; }
+.tree-node.ready { border-color:#16653455; }
+.tree-node-head {
+  display:flex; gap:7px; align-items:center; margin-bottom:6px;
+}
+.tree-node-icon img { width:28px; height:28px; border-radius:7px; }
+.tree-node-name { font-size:.78rem; font-weight:900; line-height:1.15; }
+.tree-node-input { color:var(--muted); font-size:.72rem; margin-top:4px; }
+.tree-node-badges { display:flex; flex-wrap:wrap; gap:4px; margin-top:7px; }
+.tree-link {
+  display:flex; align-items:center; color:var(--muted); font-weight:900;
+  padding:0 2px; user-select:none;
+}
+.tree-detail {
+  background:#111827; border:1px solid #334155; border-radius:12px; padding:12px;
+  position:sticky; top:70px;
+}
+@media(max-width:950px){ .tree-detail { position:static; } }
+.tree-detail-title {
+  display:flex; gap:9px; align-items:center; margin-bottom:10px;
+}
+.tree-detail-title img { width:42px; height:42px; border-radius:10px; }
+.tree-detail-title h3 { font-size:1rem; line-height:1.15; }
+.tree-detail-grid {
+  display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0;
+}
+.tree-detail-cell {
+  background:var(--plight); border:1px solid var(--border); border-radius:9px;
+  padding:8px; font-size:.76rem;
+}
+.tree-detail-cell span { display:block; color:var(--muted); font-size:.67rem; text-transform:uppercase; letter-spacing:.05em; margin-bottom:3px; }
+.tree-detail-cell b { color:#fff; font-size:.8rem; }
+.tree-detail-actions {
+  display:flex; flex-wrap:wrap; gap:7px; margin-top:10px;
+}
+.tree-chain-box {
+  margin-top:10px; background:var(--plight); border:1px solid var(--border); border-radius:10px; padding:9px;
+}
+.tree-chain-box h4 { font-size:.78rem; margin-bottom:6px; color:#fff; }
+.tree-chain-flow { display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
+.tree-chain-chip {
+  background:#111827; border:1px solid #334155; border-radius:999px;
+  padding:4px 8px; font-size:.72rem;
+}
+.tree-filter-row { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+.tree-small-btn {
+  background:var(--plight); color:var(--text); border:1px solid var(--border);
+  border-radius:999px; padding:4px 9px; font-size:.72rem; cursor:pointer;
+}
+.tree-small-btn.active { border-color:var(--accent); color:#fff; background:#3b1f27; }
+
+
+/* ── ESTADO DE VERIFICACIÓN DE HABILIDADES / v1.1 ── */
+.verify-legend {
+  background:var(--panel); border:1px solid var(--border); border-radius:10px;
+  padding:10px; font-size:.76rem; color:var(--muted); margin-bottom:8px;
+}
+.vbadge { font-size:.63rem; padding:1px 6px; border-radius:10px; font-weight:800; }
+.v-ok { background:#052e16; color:#86efac; }
+.v-community { background:#1e3a5f; color:#bfdbfe; }
+.v-pending { background:#451a03; color:#fde68a; }
+
+</style>
+
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#ff4a4a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="BDO Mastery">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+</head>
+<body>
+
+<header>
+  <h1>🎮 BDO Xbox Mastery <span style="color:var(--muted);font-weight:400;font-size:.8rem">Xbox</span></h1>
+  <div class="controls">
+    <select id="class-select" onchange="changeClass()">
+      <option value="witch">🔮 Maga / Witch</option>
+      <option value="dosa">🌫️ Dosa</option>
+      <option value="seraph">✨ Seraph</option>
+      <option value="striker">👊 Striker</option>
+      <option value="valkyrie">🛡️ Valkyrie</option>
+      <option value="guardian">🛡️ Guardian</option>
+    </select>
+    <div class="spec">
+      <button id="btn-suc" onclick="setSpec('succession')" class="active">Sucesión</button>
+      <button id="btn-awk" onclick="setSpec('awakening')">Despertar</button>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- PANEL IZQUIERDO: Habilidades -->
+  <aside class="skill-panel">
+    <div class="panel-header">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="search-input" placeholder="Buscar habilidad..." oninput="filterSkills()">
+      </div>
+      <div class="filters">
+        <span class="tag t-all active" onclick="setFilter('all')">Todas</span>
+        <span class="tag t-sa"  onclick="setFilter('sa')">SA</span>
+        <span class="tag t-fg"  onclick="setFilter('fg')">FG</span>
+        <span class="tag t-ifr" onclick="setFilter('ifr')">I-Frame</span>
+        <span class="tag t-cc"  onclick="setFilter('cc')">CC</span>
+        <span class="tag t-buff"onclick="setFilter('buff')">Buff</span>
+      </div>
+    </div>
+    <div class="skill-count">Mostrando <span id="skill-count">0</span> habilidades</div>
+    <div class="skill-list" id="skill-list"></div>
+  </aside>
+
+  <!-- PANEL DERECHO: Combo + Análisis -->
+  <main class="combo-panel">
+
+    <!-- Timeline -->
+    <div class="timeline-wrap">
+      <div class="section-title">Combo (<span id="combo-count">0</span> habilidades)</div>
+      <div class="timeline" id="timeline">
+        <span class="tempty">Vacío — toca una habilidad para agregarla</span>
+      </div>
+    </div>
+
+    <!-- Acciones -->
+    <div class="combo-actions">
+      <button class="btn primary" onclick="analyzeCombo()">📊 Analizar</button>
+      <button class="btn primary" onclick="toggleSkillTree(true)">🌳 Árbol</button>
+      <button class="btn save" onclick="applyRecommendedAddonsToCombo('pve')">⚔ Addons PvE</button>
+      <button class="btn save" onclick="applyRecommendedAddonsToCombo('pvp')">🛡 Addons PvP</button>
+      <button class="btn addon-pve" onclick="applyRecommendedAddons('pve')">⚔️ Addons PvE</button>
+      <button class="btn addon-pvp" onclick="applyRecommendedAddons('pvp')">🛡️ Addons PvP</button>
+      <button class="btn save"    onclick="saveCombo()">💾 Guardar</button>
+      <button class="btn"         onclick="exportCurrentCombo()">📤 Exportar JSON</button>
+      <button class="btn"         onclick="document.getElementById('import-file').click()">📥 Importar JSON</button>
+      <input id="import-file" type="file" accept="application/json,.json" style="display:none" onchange="importComboFile(event)">
+      <button class="btn"         onclick="undoLast()">↩️ Deshacer</button>
+      <button class="btn danger"  onclick="clearCombo()">🗑️ Limpiar</button>
+    </div>
+
+    
+
+
+    
+
+
+
+    <!-- Análisis -->
+    <div class="analysis" id="analysis">
+      <div class="section-title">Análisis del Combo</div>
+      <div id="analysis-content"></div>
+    </div>
+
+
+    <!-- Biblioteca de Build rápida -->
+    <div class="build-panel" id="build-panel">
+      <div class="section-title">📚 Build rápida / Addons activos</div>
+      <div class="build-grid">
+        <div class="build-card">
+          <h4>⚔ Addons PvE sugeridos</h4>
+          <ul>
+            <li>Prioridad: daño/crit/velocidad/precisión.</li>
+            <li>Úsalos en habilidades de bajo o medio cooldown.</li>
+            <li>Evita repetir efectos si ya tienes buen uptime.</li>
+          </ul>
+        </div>
+        <div class="build-card">
+          <h4>🛡 Addons PvP sugeridos</h4>
+          <ul>
+            <li>Prioridad: precisión, velocidad, DP/evasión y debuffs.</li>
+            <li>Usa CC protegidos para abrir combos.</li>
+            <li>Respeta el límite práctico de CC en PvP.</li>
+          </ul>
+        </div>
+        <div class="build-card">
+          <h4>✅ Reglas del juego</h4>
+          <ul>
+            <li>Máximo 2 efectos por habilidad.</li>
+            <li>Usualmente hasta 6 habilidades con addons.</li>
+            <li>Los valores pueden variar por parche/región.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- Combos Guardados -->
+    <div class="saved-section" id="saved-section">
+      <div class="section-title">Combos Guardados</div>
+      <div class="saved-list" id="saved-list"></div>
+    </div>
+
+
+    <!-- Combos Recomendados -->
+    <div class="tips-panel" id="recommended-panel">
+      <div class="section-title" style="margin-bottom:8px">⭐ Combos recomendados</div>
+      <div id="recommended-list"></div>
+    </div>
+
+    <!-- Ideas y Tips -->
+    <div class="tips-panel">
+      <div class="section-title" style="margin-bottom:8px">💡 Ideas para mejorar tu rotación (PvE)</div>
+      <div class="tip-item"><span class="tip-icon">🛡️</span><span>Empieza siempre con una habilidad con <b>SA</b> (Super Armor) para entrar seguro al pack.</span></div>
+      <div class="tip-item"><span class="tip-icon">⚡</span><span>Encadena las habilidades de <b>CC</b> (knockdown/stun) seguidas para maximizar el daño aéreo y al suelo.</span></div>
+      <div class="tip-item"><span class="tip-icon">🔄</span><span>Busca un loop que puedas repetir — las mejores rotaciones PvE tienen entre 5 y 8 habilidades.</span></div>
+      <div class="tip-item"><span class="tip-icon">💜</span><span>Pon los <b>Addons</b> de Recuperación de HP en las habilidades que más usas para no depender de pociones.</span></div>
+      <div class="tip-item"><span class="tip-icon">🎯</span><span>Filtra por <b>Buff</b> y asigna addons de daño en esas habilidades — amplifican más el efecto.</span></div>
+      <div class="tip-item"><span class="tip-icon">📉</span><span>El addon <b>Reducción DP enemigo</b> es uno de los mejores para grindeo — ponlo en tu habilidad principal.</span></div>
+      <div class="tip-item"><span class="tip-icon">⚠️</span><span>Los cooldowns y botones son guía comunitaria: revisa tus controles si remapeaste Xbox.</span></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- MODAL ADDONS -->
+<div class="modal-overlay" id="addon-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <h3>Seleccionar Addons</h3>
+        <div class="skill-name" id="modal-skill-name">—</div>
+      </div>
+      <button class="modal-close" onclick="closeAddonModal()">✕</button>
+    </div>
+    <div class="modal-hint">Máximo <b>2 addons</b> por habilidad. Lista limpia v1.2 sin Monster AP/Human Damage obsoletos.</div>
+    <div class="addon-mode-actions">
+      <button class="btn save" onclick="loadAddonPreset('pve')">⚔ Cargar PvE</button>
+      <button class="btn save" onclick="loadAddonPreset('pvp')">🛡 Cargar PvP</button>
+      <button class="btn" onclick="clearPendingAddons()">Limpiar</button>
+      <input id="addon-search" class="addon-search" placeholder="Buscar addon..." oninput="renderAddonOptions()">
+    </div>
+    <div class="addon-grid" id="addon-grid"></div>
+    <div class="modal-foot">
+      <button class="btn primary" onclick="applyAddons()">✅ Aplicar</button>
+      <button class="btn" onclick="closeAddonModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL EDITOR BOTONES -->
+<div class="modal-overlay" id="input-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <h3>Acomodar botones Xbox</h3>
+        <div class="skill-name" id="input-skill-name">—</div>
+      </div>
+      <button class="modal-close" onclick="closeInputModal()">✕</button>
+    </div>
+    <div class="input-editor-body">
+      <div class="editor-note">Toca los botones en orden para formar combinaciones como <b>LT + X</b>. También puedes escribir directo en el campo.</div>
+      <input id="input-editor-value" class="input-current" placeholder="Ejemplo: LT + X">
+      <div class="section-title">Botones</div>
+      <div class="button-chip-grid" id="button-chip-grid"></div>
+      <div class="section-title">Combinaciones rápidas</div>
+      <div class="quick-combos" id="quick-combos"></div>
+      <div class="editor-note">Tip: usa <b>+</b> para botones al mismo tiempo y “después de skill” para flows.</div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn primary" onclick="applyInputEdit()">✅ Guardar botones</button>
+      <button class="btn" onclick="clearInputEditor()">Limpiar</button>
+      <button class="btn danger" onclick="resetInputEdit()">Restaurar</button>
+      <button class="btn" onclick="closeInputModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script src="skills.js"></script>
+<script src="witch.js"></script>
+<script src="dosa.js"></script>
+<script src="seraph.js"></script>
+<script src="striker.js"></script>
+<script src="valkyrie.js"></script>
+<script src="guardian.js"></script>
+<script src="recommended-combos.js"></script>
+<script src="main.js"></script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .then(() => console.log("BDO Xbox Mastery PWA lista"))
+      .catch((err) => console.warn("No se pudo registrar el service worker:", err));
+  });
+}
+</script>
+
+
+<div id="pwa-tip" style="position:fixed;left:12px;right:12px;bottom:12px;background:#111827;border:1px solid #334155;color:#e5e7eb;border-radius:12px;padding:10px;z-index:9999;font-size:.82rem;display:none;box-shadow:0 10px 30px rgba(0,0,0,.35)">
+  📲 Puedes instalar esta app desde el menú de Chrome: <b>Agregar a pantalla de inicio</b>.
+  <button onclick="document.getElementById('pwa-tip').style.display='none';localStorage.setItem('pwa_tip_closed','1')" style="float:right;background:#ff4a4a;color:white;border:0;border-radius:8px;padding:4px 8px">OK</button>
+</div>
+<script>
+setTimeout(() => {
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+  if (!standalone && !localStorage.getItem("pwa_tip_closed")) {
+    const el = document.getElementById("pwa-tip");
+    if (el) el.style.display = "block";
+  }
+}, 1200);
+</script>
+
+</body>
+</html>

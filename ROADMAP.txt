@@ -1,0 +1,13 @@
+BDO Xbox Mastery v0.5
+
+Primer sprint:
+- Editor visual de botones Xbox
+- Botón oficial y personalizado por habilidad
+- Base para addons PvE/PvP
+- Preparación para simulador de combos
+
+Próximos sprints:
+v0.6 Addons por habilidad
+v0.7 Simulador de cooldowns
+v0.8 Control Xbox interactivo
+v1.0 Biblioteca de builds y compartir combos
